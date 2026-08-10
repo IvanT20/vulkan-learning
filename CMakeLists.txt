@@ -29,6 +29,10 @@ add_executable(${PROJECT_NAME}
     src/application.cpp
 )
 
+if (MSVC)
+    target_compile_options(${PROJECT_NAME} PRIVATE /std:c++latest)
+endif()
+
 target_link_libraries(${PROJECT_NAME} PRIVATE
     Vulkan::Vulkan
     Vulkan::volk
