@@ -710,4 +710,47 @@ VkPipeline Application::createGraphicsPipeline()
     };
 
     std::vector<VkDynamicState> dynamicState{VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR};
+    VkPipelineDynamicStateCreateInfo dynamicStateInfo
+    {
+        .sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO,
+        .dynamicStateCount = static_cast<std::uint32_t>(dynamicState.size()),
+        .pDynamicStates = dynamicState.data()
+    };
+
+    // For Dynamic Rendering 
+    VkPipelineRenderingCreateInfo renderInfo
+    {
+        .sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO,
+        .colorAttachmentCount = 1,
+        .pColorAttachmentFormats = &swapchainFormat_,
+        .depthAttachmentFormat = depthFormat_
+    };
+
+    VkGraphicsPipelineCreateInfo pipelineInfo
+    {
+        .sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO,
+        .pNext = &renderInfo,
+        .stageCount = static_cast<std::uint32_t>(shaderStages.size()),
+        .pStages = shaderStages.data(),
+        .pVertexInputState = &vertInputInfo,
+        .pInputAssemblyState = &inputAssemblyInfo,
+        .pViewportState = &viewportInfo,
+        .pRasterizationState = &rasterInfo,
+        .pMultisampleState = &multisampleInfo,
+        .pDepthStencilState = &depthStencilInfo,
+        .pColorBlendState = &blendInfo,
+        .pDynamicState = &dynamicStateInfo,
+        .layout = pipelineLayout_,
+        .renderPass = VK_NULL_HANDLE
+    };
+
+    VkPipeline pipeline;
+
+    if (vkCreateGraphicsPipelines(device_, nullptr, 1, &pipelineInfo, nullptr, &pipeline) != VK_SUCCESS)
+    {
+        showError("Unable to create graphics pipeline");
+        return nullptr;
+    }
+    
+    return pipeline;
 }
