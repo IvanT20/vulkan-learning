@@ -18,6 +18,13 @@ using VmaAllocator = struct VmaAllocator_T*;
 struct VmaAllocation_T;
 using VmaAllocation = struct VmaAllocation_T*;
 
+struct FrameResources
+{
+    VkCommandPool commandPool = nullptr;
+    VkCommandBuffer commandBuffer = nullptr;
+    VkSemaphore imageAcquiredSemaphore = nullptr;
+};
+
 class Application
 {
 public:
@@ -48,6 +55,7 @@ private:
     VkShaderModule createShaderModule(const std::string& filename, shaderc_shader_kind kind) const;
     bool createShaders();
     VkPipeline createGraphicsPipeline();
+    bool createSyncResources();
 
     static constexpr std::uint32_t vulkanVersion_{VK_API_VERSION_1_4};
     static constexpr std::uint32_t maxFramesInFlight_{2};
@@ -90,6 +98,10 @@ private:
     // Graphics Pipeline
     VkPipelineLayout pipelineLayout_ = nullptr;
     VkPipeline pipeline_ = nullptr;
+
+    // Frame and synchronization
+    VkSemaphore timelineSemaphore = nullptr;
+    std::array<FrameResources, maxFramesInFlight_> frameResources; 
 };
 
 #endif

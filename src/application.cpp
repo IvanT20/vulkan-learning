@@ -176,6 +176,12 @@ bool Application::initializeVulkan()
         return false;
     }
 
+    if (!createSyncResources())
+    {
+        showError("Unable to create the sync related resources");
+        return false;
+    }
+
     return true;
 }
 
@@ -753,4 +759,9 @@ VkPipeline Application::createGraphicsPipeline()
     }
     
     return pipeline;
+}
+
+bool Application::createSyncResources()
+{
+    
 }
