@@ -763,5 +763,38 @@ VkPipeline Application::createGraphicsPipeline()
 
 bool Application::createSyncResources()
 {
-    
+    VkSemaphoreTypeCreateInfo semaphoreTypeInfo
+    {
+        .sType = VK_STRUCTURE_TYPE_SEMAPHORE_TYPE_CREATE_INFO,
+        .semaphoreType = VK_SEMAPHORE_TYPE_TIMELINE,
+        .initialValue = maxFramesInFlight_
+    };
+
+    VkSemaphoreCreateInfo semaphoreInfo
+    {
+        .sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO,
+        .pNext = &semaphoreTypeInfo
+    };
+
+    if (vkCreateSemaphore(device_, &semaphoreInfo, nullptr, &timelineSemaphore_) != VK_SUCCESS)
+    {
+        showError("Unable to create timeline semaphore");
+        return false;
+    }
+
+    for (FrameResources& resource : frameResources_)
+    {
+        VkSemaphoreCreateInfo binarySemaphoreInfo
+        {
+            .sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO
+        };
+
+        if (vkCreateSemaphore(device_, &binarySemaphoreInfo, nullptr, &resource.imageAcquiredSemaphore) != VK_SUCCESS)
+        {
+            showError("Error creating the per-frame image-acquire semaphore");
+            return false;
+        }
+    }
+
+    return true;
 }

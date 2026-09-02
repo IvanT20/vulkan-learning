@@ -100,8 +100,8 @@ private:
     VkPipeline pipeline_ = nullptr;
 
     // Frame and synchronization
-    VkSemaphore timelineSemaphore = nullptr;
-    std::array<FrameResources, maxFramesInFlight_> frameResources; 
+    VkSemaphore timelineSemaphore_ = nullptr;
+    std::array<FrameResources, maxFramesInFlight_> frameResources_; 
 };
 
 #endif
