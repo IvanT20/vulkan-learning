@@ -182,6 +182,12 @@ bool Application::initializeVulkan()
         return false;
     }
 
+    if (!createCommandBuffers())
+    {
+        showError("Couldn't create command buffer objects");
+        return false;
+    }
+
     return true;
 }
 
@@ -792,6 +798,40 @@ bool Application::createSyncResources()
         if (vkCreateSemaphore(device_, &binarySemaphoreInfo, nullptr, &resource.imageAcquiredSemaphore) != VK_SUCCESS)
         {
             showError("Error creating the per-frame image-acquire semaphore");
+            return false;
+        }
+    }
+
+    return true;
+}
+
+bool Application::createCommandBuffers()
+{
+    for (FrameResources& res : frameResources_)
+    {
+        VkCommandPoolCreateInfo poolInfo
+        {
+            .sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO,
+            .queueFamilyIndex = gfxQueueFamIdx_
+        };
+
+        if (vkCreateCommandPool(device_, &poolInfo, nullptr, &res.commandPool) != VK_SUCCESS)
+        {
+            showError("Unable to create command buffer pool");
+            return false;
+        }
+
+        VkCommandBufferAllocateInfo cmdAllocInfo
+        {
+            .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO,
+            .commandPool = res.commandPool,
+            .level = VK_COMMAND_BUFFER_LEVEL_PRIMARY,
+            .commandBufferCount = 1
+        };
+
+        if (vkAllocateCommandBuffers(device_, &cmdAllocInfo, &res.commandBuffer) != VK_SUCCESS)
+        {
+            showError("Unable to allocate command buffer");
             return false;
         }
     }

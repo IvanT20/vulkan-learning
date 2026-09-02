@@ -56,6 +56,7 @@ private:
     bool createShaders();
     VkPipeline createGraphicsPipeline();
     bool createSyncResources();
+    bool createCommandBuffers();
 
     static constexpr std::uint32_t vulkanVersion_{VK_API_VERSION_1_4};
     static constexpr std::uint32_t maxFramesInFlight_{2};
