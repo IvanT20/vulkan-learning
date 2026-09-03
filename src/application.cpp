@@ -65,7 +65,40 @@ void Application::run()
 }
 
 void Application::shutdown()
-{
+{   
+    vkDeviceWaitIdle(device_);
+
+    if (timelineSemaphore_)
+    {
+        vkDestroySemaphore(device_, timelineSemaphore_, nullptr);
+    }
+
+    for (FrameResources& resource : frameResources_)
+    {
+        vkDestroySemaphore(device_, resource.imageAcquiredSemaphore, nullptr);
+        vkDestroyCommandPool(device_, resource.commandPool, nullptr);
+    }
+    
+    if (pipelineLayout_)
+    {
+        vkDestroyPipelineLayout(device_, pipelineLayout_, nullptr);
+    }
+
+    if (pipeline_)
+    {
+        vkDestroyPipeline(device_, pipeline_, nullptr);
+    }
+
+    if (vertShader_)
+    {
+        vkDestroyShaderModule(device_, vertShader_, nullptr);
+    }
+
+    if (fragShader_)
+    {
+        vkDestroyShaderModule(device_, fragShader_, nullptr);
+    }
+
     destroySwapchain();
 
     if (vmaAllocator_)
