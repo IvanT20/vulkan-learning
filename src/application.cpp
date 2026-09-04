@@ -961,4 +961,49 @@ void Application::render()
             }
         }
     };
+
+    VkDependencyInfo depInfo
+    {
+        .sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO,
+        .imageMemoryBarrierCount = static_cast<std::uint32_t>(layoutBarriers.size()),
+        .pImageMemoryBarriers = layoutBarriers.data()
+    };
+
+    vkCmdPipelineBarrier2(resource.commandBuffer, &depInfo);
+    
+    VkRenderingAttachmentInfo colourAttachInfo
+    {
+        .sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
+        .imageView = swapchainImageViews_[imageIndex],
+        .imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+        .loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR,
+        .storeOp = VK_ATTACHMENT_STORE_OP_STORE,
+        .clearValue{.color{0.01f, 0.01f, 0.01f, 1}}
+    };
+
+    VkRenderingAttachmentInfo depthAttachInfo
+    {
+        .sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
+        .imageView = depthImageView_,
+        .imageLayout = VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL,
+        .loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR,
+        .storeOp = VK_ATTACHMENT_STORE_OP_DONT_CARE,
+        .clearValue{.depthStencil{1.0f, 0}}
+    };
+
+    VkRenderingInfo renderingInfo
+    {
+        .sType = VK_STRUCTURE_TYPE_RENDERING_INFO,
+        .renderArea
+        {
+            .offset{.x = 0, .y = 0},
+            .extent{.width = swapchainWidth_, .height = swapchainHeight_}
+        },
+        .layerCount = 1,
+        .colorAttachmentCount = 1,
+        .pColorAttachments = &colourAttachInfo,
+        .pDepthAttachment = &depthAttachInfo
+    };
+
+    vkCmdBeginRendering(resource.commandBuffer, &renderingInfo);
 }
