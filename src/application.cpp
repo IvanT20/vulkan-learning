@@ -1006,4 +1006,112 @@ void Application::render()
     };
 
     vkCmdBeginRendering(resource.commandBuffer, &renderingInfo);
+
+    {
+        VkViewport viewport
+        {
+            .x = 0,
+            .y = 0,
+            .width = static_cast<float>(swapchainWidth_),
+            .height = static_cast<float>(swapchainHeight_),
+        };
+
+        vkCmdSetViewport(resource.commandBuffer, 0, 1, &viewport);
+
+        VkRect2D scissor
+        {
+            .offset{.x = 0, .y = 0},
+            .extent{.width = swapchainWidth_, .height = swapchainHeight_}
+        };
+
+        vkCmdSetScissor(resource.commandBuffer, 0, 1, &scissor);
+        vkCmdBindPipeline(resource.commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline_);
+        vkCmdDraw(resource.commandBuffer, 3, 1, 0, 0);
+    }
+
+    vkCmdEndRendering(resource.commandBuffer);
+
+    VkImageMemoryBarrier2 presentLayoutBarrier
+    {
+        .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2,
+        .srcStageMask = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
+        .srcAccessMask = VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT,
+        .dstStageMask = VK_PIPELINE_STAGE_2_NONE,
+        .dstAccessMask = 0,
+        .oldLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+        .newLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
+        .image = swapchainImages_[imageIndex],
+        .subresourceRange
+        {
+            .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
+            .baseMipLevel = 0,
+            .levelCount = 1,
+            .baseArrayLayer = 0,
+            .layerCount = 1,
+        }
+    };
+
+    VkDependencyInfo presentDepInfo
+    {
+        .sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO,
+        .imageMemoryBarrierCount = 1,
+        .pImageMemoryBarriers = &presentLayoutBarrier
+    };
+
+    vkCmdPipelineBarrier2(resource.commandBuffer, &presentDepInfo);
+    vkEndCommandBuffer(resource.commandBuffer);
+
+    VkSemaphoreSubmitInfo imageAcquireWaitInfo
+    {
+        .sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO,
+        .semaphore = imageAcquireSemaphore,
+        .stageMask = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT
+    };
+
+    std::vector<VkSemaphoreSubmitInfo> semaphoreSignals
+    {
+        {
+            .sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO,
+            .semaphore = renderCompleteSemaphores_[imageIndex],
+            .stageMask = VK_PIPELINE_STAGE_2_ALL_GRAPHICS_BIT
+        },
+        {
+            .sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO,
+            .semaphore = timelineSemaphore_,
+            .value = signalValue,
+            .stageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT
+        }
+    };
+
+    VkCommandBufferSubmitInfo cmdSubmitInfo
+    {
+        .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_SUBMIT_INFO,
+        .commandBuffer = resource.commandBuffer
+    };
+
+    VkSubmitInfo2 submitInfo
+    {
+        .sType = VK_STRUCTURE_TYPE_SUBMIT_INFO_2,
+        .waitSemaphoreInfoCount = 1,
+        .pWaitSemaphoreInfos = &imageAcquireWaitInfo, 
+        .commandBufferInfoCount = 1,
+        .pCommandBufferInfos = &cmdSubmitInfo,
+        .signalSemaphoreInfoCount = static_cast<std::uint32_t>(semaphoreSignals.size()),
+        .pSignalSemaphoreInfos = semaphoreSignals.data()
+    };
+
+    vkQueueSubmit2(gfxQueue_, 1, &submitInfo, VK_NULL_HANDLE);
+
+    VkPresentInfoKHR presentInfo
+    {
+        .sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR,
+        .waitSemaphoreCount = 1,
+        .pWaitSemaphores = &renderCompleteSemaphores_[imageIndex],
+        .swapchainCount = 1,
+        .pSwapchains = &swapchain_,
+        .pImageIndices = &imageIndex,
+        .pResults = nullptr
+    };
+
+    vkQueuePresentKHR(gfxQueue_, &presentInfo);
 }
