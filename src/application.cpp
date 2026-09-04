@@ -59,8 +59,8 @@ void Application::run()
                 break;
             }
         }
-
-        //render();
+            
+        render();
     }
 }
 
@@ -870,4 +870,95 @@ bool Application::createCommandBuffers()
     }
 
     return true;
+}
+
+void Application::render()
+{
+    if (requireSwapchainRecreate_)
+    {
+        vkDeviceWaitIdle(device_);
+        destroySwapchain();
+        createSwapchain(width_, height_);
+        requireSwapchainRecreate_ = false;
+    }
+
+    const std::uint32_t frameResIndex = frameIndex_++ % maxFramesInFlight_;
+    const std::uint64_t signalValue = nextSignalValue_++;
+    const std::uint64_t waitValue = signalValue - maxFramesInFlight_;
+
+    VkSemaphoreWaitInfo waitInfo
+    {
+        .sType = VK_STRUCTURE_TYPE_SEMAPHORE_WAIT_INFO,
+        .semaphoreCount = 1,
+        .pSemaphores = &timelineSemaphore_,
+        .pValues = &waitValue
+    };
+
+    vkWaitSemaphores(device_, &waitInfo, std::numeric_limits<std::uint64_t>::max());
+
+    FrameResources& resource = frameResources_[frameResIndex];
+    vkResetCommandPool(device_, resource.commandPool, 0);
+
+    VkSemaphore imageAcquireSemaphore = frameResources_[frameResIndex].imageAcquiredSemaphore;
+
+    std::uint32_t imageIndex = 0;
+    VkResult acquireResult = vkAcquireNextImageKHR(device_, swapchain_, std::numeric_limits<std::uint64_t>::max(), imageAcquireSemaphore, VK_NULL_HANDLE, &imageIndex);
+
+    if (acquireResult == VK_ERROR_OUT_OF_DATE_KHR)
+    {
+        requireSwapchainRecreate_ = true;
+        return;
+    }
+    else if (acquireResult == VK_SUBOPTIMAL_KHR)
+    {
+        requireSwapchainRecreate_ = true;
+    }
+
+    VkCommandBufferBeginInfo cmdBeginInfo
+    {
+        .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO,
+        .flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT
+    };
+
+    vkBeginCommandBuffer(resource.commandBuffer, &cmdBeginInfo);
+
+    std::vector<VkImageMemoryBarrier2> layoutBarriers
+    {
+        {
+            .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2,
+            .srcStageMask = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
+            .srcAccessMask = 0,
+            .dstStageMask = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
+            .dstAccessMask = VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT,
+            .oldLayout = VK_IMAGE_LAYOUT_UNDEFINED,
+            .newLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+            .image = swapchainImages_[imageIndex],
+            .subresourceRange
+            {
+                .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
+                .baseMipLevel = 0,
+                .levelCount = 1,
+                .baseArrayLayer = 0,
+                .layerCount = 1
+            }
+        },
+        {
+            .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2,
+            .srcStageMask = VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT,
+            .srcAccessMask = 0,
+            .dstStageMask = VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT,
+            .dstAccessMask = VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
+            .oldLayout = VK_IMAGE_LAYOUT_UNDEFINED,
+            .newLayout = VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL,
+            .image = depthImage_,
+            .subresourceRange
+            {
+                .aspectMask = VK_IMAGE_ASPECT_DEPTH_BIT,
+                .baseMipLevel = 0,
+                .levelCount = 1,
+                .baseArrayLayer = 0,
+                .layerCount = 1,
+            }
+        }
+    };
 }

@@ -57,6 +57,7 @@ private:
     VkPipeline createGraphicsPipeline();
     bool createSyncResources();
     bool createCommandBuffers();
+    void render();
 
     static constexpr std::uint32_t vulkanVersion_{VK_API_VERSION_1_4};
     static constexpr std::uint32_t maxFramesInFlight_{2};
@@ -66,6 +67,8 @@ private:
     SDL_Window* window_ = nullptr;
     std::uint32_t width_ = 800;
     std::uint32_t height_ = 800;
+    std::uint64_t frameIndex_ = 0;
+    std::uint64_t nextSignalValue_ = maxFramesInFlight_ + 1;
     bool isRunning_ = false;
 
     // Vulkan core
